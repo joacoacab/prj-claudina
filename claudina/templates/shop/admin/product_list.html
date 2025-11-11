@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Productos - Administración{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1 class="display-5">Gestión de Productos</h1>
+    </div>
+    <div class="col-md-6 text-end">
+        <a href="{% url 'shop:admin_product_create' %}" class="btn btn-primary">Crear Producto</a>
+        <a href="{% url 'shop:admin_dashboard' %}" class="btn btn-outline-secondary">Dashboard</a>
+    </div>
+</div>
+
+<!-- Búsqueda y Filtros -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <form method="get" class="d-flex">
+            <input type="text" name="q" value="{{ search_query }}" class="form-control me-2" placeholder="Buscar productos...">
+            <button type="submit" class="btn btn-outline-primary">Buscar</button>
+            {% if search_query or selected_category or stock_filter %}
+                <a href="{% url 'shop:admin_product_list' %}" class="btn btn-outline-secondary ms-2">Limpiar</a>
+            {% endif %}
+        </form>
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" onchange="window.location.href='?category='+this.value+'&stock={{ stock_filter }}'">
+            <option value="">Todas las categorías</option>
+            {% for category in categories %}
+                <option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>
+                    {{ category.name }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" onchange="window.location.href='?stock='+this.value+'&category={{ selected_category }}'">
+            <option value="">Todo el stock</option>
+            <option value="low" {% if stock_filter == 'low' %}selected{% endif %}>Stock Bajo (&lt;10)</option>
+            <option value="out" {% if stock_filter == 'out' %}selected{% endif %}>Sin Stock</option>
+        </select>
+    </div>
+</div>
+
+<!-- Lista de Productos -->
+<div class="card">
+    <div class="card-body">
+        {% if products %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Imagen</th>
+                            <th>Nombre</th>
+                            <th>Categoría</th>
+                            <th>Precio</th>
+                            <th>Stock</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                            <tr>
+                                <td>
+                                    {% if product.image %}
+                                        <img src="{{ product.image.url }}" alt="{{ product.name }}" style="width: 50px; height: 50px; object-fit: cover;" class="rounded">
+                                    {% else %}
+                                        <span class="text-muted">Sin imagen</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ product.name }}</td>
+                                <td>{{ product.category.name|default:"-" }}</td>
+                                <td>${{ product.price }}</td>
+                                <td>
+                                    {% if product.stock < 10 %}
+                                        <span class="badge bg-warning">{{ product.stock }}</span>
+                                    {% elif product.stock == 0 %}
+                                        <span class="badge bg-danger">{{ product.stock }}</span>
+                                    {% else %}
+                                        <span class="badge bg-success">{{ product.stock }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if product.active %}
+                                        <span class="badge bg-success">Activo</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Inactivo</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'shop:admin_product_edit' product.id %}" class="btn btn-outline-primary">Editar</a>
+                                        <a href="{% url 'shop:admin_stock_adjust' product.id %}" class="btn btn-outline-info">Stock</a>
+                                        <form method="post" action="{% url 'shop:admin_product_delete' product.id %}" style="display: inline;">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-outline-danger" onclick="return confirm('¿Estás seguro de eliminar este producto?')">Eliminar</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Paginación -->
+            {% if products.has_other_pages %}
+                <nav aria-label="Paginación">
+                    <ul class="pagination justify-content-center mt-3">
+                        {% if products.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1{% if search_query %}&q={{ search_query }}{% endif %}">Primera</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}">Anterior</a>
+                            </li>
+                        {% endif %}
+                        <li class="page-item active">
+                            <span class="page-link">Página {{ products.number }} de {{ products.paginator.num_pages }}</span>
+                        </li>
+                        {% if products.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}">Siguiente</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.paginator.num_pages }}{% if search_query %}&q={{ search_query }}{% endif %}">Última</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="alert alert-info">
+                <p class="mb-0">No se encontraron productos.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

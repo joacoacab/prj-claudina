@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Mis Pedidos - Claudina{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1 class="display-5">Mis Pedidos</h1>
+        <p class="text-muted">Historial de tus pedidos realizados</p>
+    </div>
+</div>
+
+{% if orders %}
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Pedido #</th>
+                    <th>Fecha</th>
+                    <th>Total</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td><strong>#{{ order.id }}</strong></td>
+                    <td>{{ order.created_at|date:"d/m/Y H:i" }}</td>
+                    <td><strong>${{ order.total_amount }}</strong></td>
+                    <td>
+                        <span class="badge bg-success">Completado</span>
+                    </td>
+                    <td>
+                        <a href="{% url 'shop:order_detail' order.id %}" class="btn btn-sm btn-outline-primary">
+                            Ver Detalle
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Paginación -->
+    {% if orders.has_other_pages %}
+        <nav aria-label="Paginación de pedidos" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if orders.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ orders.previous_page_number }}">Anterior</a>
+                    </li>
+                {% endif %}
+                
+                <li class="page-item active">
+                    <span class="page-link">
+                        Página {{ orders.number }} de {{ orders.paginator.num_pages }}
+                    </span>
+                </li>
+                
+                {% if orders.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ orders.next_page_number }}">Siguiente</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="alert alert-info">
+        <p class="mb-3">Aún no has realizado ningún pedido.</p>
+        <a href="{% url 'shop:product_list' %}" class="btn btn-primary">
+            Ver Catálogo
+        </a>
+    </div>
+{% endif %}
+{% endblock %}
+

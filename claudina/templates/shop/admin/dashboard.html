@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Administración{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1 class="display-5">Dashboard de Administración</h1>
+        <p class="text-muted">Resumen y métricas del sistema</p>
+    </div>
+</div>
+
+<!-- Métricas principales -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h5 class="card-title">Productos Totales</h5>
+                <h2 class="mb-0">{{ total_products }}</h2>
+                <small>Activos: {{ active_products }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <h5 class="card-title">Stock Bajo</h5>
+                <h2 class="mb-0">{{ low_stock_products }}</h2>
+                <small>Productos con stock &lt; 10</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h5 class="card-title">Pedidos Hoy</h5>
+                <h2 class="mb-0">{{ orders_today }}</h2>
+                <small>Total: {{ total_orders }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h5 class="card-title">Ventas del Mes</h5>
+                <h2 class="mb-0">${{ monthly_sales|floatformat:2 }}</h2>
+                <small>{{ monthly_orders }} pedidos</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Accesos rápidos -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Accesos Rápidos</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'shop:admin_product_list' %}" class="btn btn-outline-primary">Gestionar Productos</a>
+                    <a href="{% url 'shop:admin_product_create' %}" class="btn btn-outline-success">Crear Producto</a>
+                    <a href="{% url 'shop:admin_stock_history' %}" class="btn btn-outline-info">Historial de Stock</a>
+                    <a href="{% url 'shop:admin_order_list' %}" class="btn btn-outline-secondary">Ver Pedidos</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Productos Más Vendidos (30 días)</h5>
+            </div>
+            <div class="card-body">
+                {% if top_products %}
+                    <ul class="list-group">
+                        {% for item in top_products %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {{ item.product__name }}
+                                <span class="badge bg-primary rounded-pill">{{ item.total_sold }} unidades</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted">No hay ventas registradas en los últimos 30 días.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pedidos recientes -->
+<div class="row">
+    <div class="col">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Pedidos Recientes</h5>
+                <a href="{% url 'shop:admin_order_list' %}" class="btn btn-sm btn-outline-primary">Ver Todos</a>
+            </div>
+            <div class="card-body">
+                {% if recent_orders %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Cliente</th>
+                                    <th>Email</th>
+                                    <th>Total</th>
+                                    <th>Fecha</th>
+                                    <th>Usuario</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in recent_orders %}
+                                    <tr>
+                                        <td>#{{ order.id }}</td>
+                                        <td>{{ order.customer_name }}</td>
+                                        <td>{{ order.customer_email }}</td>
+                                        <td>${{ order.total_amount }}</td>
+                                        <td>{{ order.created_at|date:"d/m/Y H:i" }}</td>
+                                        <td>
+                                            {% if order.user %}
+                                                {{ order.user.email }}
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'shop:admin_order_detail' order.id %}" class="btn btn-sm btn-outline-primary">Ver</a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted">No hay pedidos registrados.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

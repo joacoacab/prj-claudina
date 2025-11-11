@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Claudina - Tienda Mayorista{% endblock %}</title>
+    
+    <!-- Bootstrap CSS (CDN para simplicidad del MVP) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    
+    <!-- Font Awesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tema personalizable de Claudina -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Banner Promocional Amarillo -->
+    {% if promo_banner %}
+    <div class="promo-banner" id="promo-banner">
+        <div class="container">
+            <div class="d-flex justify-content-center align-items-center">
+                <span>{{ promo_banner.message }}</span>
+                <button type="button" class="btn-close btn-close-dark ms-auto" id="close-banner" aria-label="Cerrar banner" style="opacity: 0.7;"></button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Navbar Principal -->
+    <nav class="navbar navbar-expand-lg main-navbar">
+        <div class="container">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMobile">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="d-flex w-100 justify-content-between align-items-center">
+                <!-- Menú Izquierdo -->
+                <div class="navbar-nav d-none d-lg-flex">
+                    <a class="nav-link" href="{% url 'shop:product_list' %}">
+                        <i class="fas fa-home nav-icon"></i>INICIO
+                    </a>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="productosDropdown" role="button" data-bs-toggle="dropdown">
+                            PRODUCTOS
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="productosDropdown">
+                            <li><a class="dropdown-item" href="{% url 'shop:product_list' %}">Todos los productos</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            {% for category in categories|slice:":10" %}
+                            <li>
+                                <a class="dropdown-item" href="{% url 'shop:product_list' %}?category={{ category.slug }}">
+                                    {{ category.name }}
+                                </a>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="informacionDropdown" role="button" data-bs-toggle="dropdown">
+                            INFORMACIÓN
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="informacionDropdown">
+                            <li><a class="dropdown-item" href="{% url 'shop:product_list' %}">Sobre nosotros</a></li>
+                            <li><a class="dropdown-item" href="{% url 'shop:product_list' %}">Preguntas frecuentes</a></li>
+                            <li><a class="dropdown-item" href="{% url 'shop:product_list' %}">Política de envíos</a></li>
+                        </ul>
+                    </li>
+                </div>
+                
+                <!-- Logo Centrado -->
+                <a class="navbar-brand position-absolute start-50 translate-middle-x" href="{% url 'shop:product_list' %}">
+                    <strong>CLAUDINA</strong>
+                </a>
+                
+                <!-- Menú Derecho -->
+                <div class="navbar-nav d-none d-lg-flex">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="cuentaDropdown" role="button" data-bs-toggle="dropdown">
+                            CUENTA
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="cuentaDropdown">
+                            {% if user.is_authenticated %}
+                                <li><a class="dropdown-item" href="{% url 'shop:order_history' %}">Mis Pedidos</a></li>
+                                {% if user.is_staff or user.is_superuser %}
+                                    <li><a class="dropdown-item" href="{% url 'shop:admin_dashboard' %}">Administración</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                {% endif %}
+                                <li><a class="dropdown-item" href="{% url 'account_logout' %}">Cerrar Sesión</a></li>
+                            {% else %}
+                                <li><a class="dropdown-item" href="{% url 'account_signup' %}">Crear Cuenta</a></li>
+                                <li><a class="dropdown-item" href="{% url 'account_login' %}">Iniciar Sesión</a></li>
+                            {% endif %}
+                        </ul>
+                    </li>
+                    <a class="nav-link" href="{% url 'shop:product_list' %}">
+                        CONTACTO
+                    </a>
+                    <a class="nav-link" href="{% url 'shop:product_list' %}" data-bs-toggle="modal" data-bs-target="#searchModal">
+                        <i class="fas fa-search"></i>
+                    </a>
+                    <button class="nav-link theme-toggle" id="theme-toggle" type="button" title="Cambiar a modo oscuro">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <a class="nav-link cart-link" href="{% url 'shop:cart_view' %}">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span id="cart-badge" class="cart-badge">0</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Navbar móvil colapsable -->
+    <div class="collapse navbar-collapse" id="navbarMobile">
+        <div class="container">
+            <ul class="navbar-nav">
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:product_list' %}">INICIO</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:product_list' %}">PRODUCTOS</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:product_list' %}">INFORMACIÓN</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shop:product_list' %}">CONTACTO</a>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link theme-toggle w-100 text-start" id="theme-toggle-mobile" type="button" title="Cambiar tema">
+                        <i class="fas fa-moon"></i> Cambiar Tema
+                    </button>
+                </li>
+                {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'shop:order_history' %}">Mis Pedidos</a>
+                    </li>
+                    {% if user.is_staff or user.is_superuser %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'shop:admin_dashboard' %}">Administración</a>
+                        </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'account_logout' %}">Cerrar Sesión</a>
+                    </li>
+                {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'account_signup' %}">Crear Cuenta</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'account_login' %}">Iniciar Sesión</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+    
+    <!-- Modal de búsqueda -->
+    <div class="modal fade" id="searchModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Buscar productos</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form method="get" action="{% url 'shop:product_list' %}">
+                        <div class="input-group">
+                            <input type="text" name="q" class="form-control" placeholder="Buscar productos..." autofocus>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search"></i> Buscar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mensajes -->
+    {% if messages %}
+        <div class="container mt-3">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Contenedor para notificaciones en cascada -->
+    <div id="notification-container" style="position: fixed; top: 20px; right: 20px; z-index: 9999; pointer-events: none;"></div>
+
+    <!-- Contenido principal -->
+    <main class="container my-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-3 mt-5">
+        <div class="container">
+            <small class="text-muted">© 2024 Claudina - Tienda Mayorista</small>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Sistema de tema (modo claro/oscuro) -->
+    <script src="{% static 'js/theme.js' %}"></script>
+    
+    <!-- Cerrar banner promocional -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const closeBannerBtn = document.getElementById('close-banner');
+            const promoBanner = document.getElementById('promo-banner');
+            
+            if (closeBannerBtn && promoBanner) {
+                // Verificar si el banner ya fue cerrado en esta sesión
+                const bannerClosed = sessionStorage.getItem('promo-banner-closed');
+                if (bannerClosed === 'true') {
+                    promoBanner.classList.add('hidden');
+                }
+                
+                closeBannerBtn.addEventListener('click', function() {
+                    promoBanner.classList.add('hidden');
+                    sessionStorage.setItem('promo-banner-closed', 'true');
+                });
+            }
+        });
+    </script>
+    
+    <!-- Actualizar badge del carrito al cargar la página -->
+    <script>
+        // Función helper para obtener CSRF token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // Actualizar badge del carrito al cargar cualquier página
+        document.addEventListener('DOMContentLoaded', function() {
+            fetch('{% url "shop:cart_badge" %}')
+                .then(response => response.text())
+                .then(html => {
+                    const badge = document.getElementById('cart-badge');
+                    if (badge) {
+                        badge.outerHTML = html;
+                    }
+                });
+        });
+
+        // Sistema de notificaciones en cascada
+        (function() {
+            const MAX_NOTIFICATIONS = 3;
+            const NOTIFICATION_SPACING = 30;
+            const NOTIFICATION_HEIGHT = 60;
+            let notifications = [];
+            const container = document.getElementById('notification-container');
+
+            function updateNotificationPositions() {
+                notifications.forEach((notification, index) => {
+                    const top = 20 + (index * (NOTIFICATION_HEIGHT + NOTIFICATION_SPACING));
+                    notification.element.style.top = top + 'px';
+                    notification.element.style.transition = 'top 0.3s ease-out, opacity 0.3s ease-out, transform 0.3s ease-out';
+                });
+            }
+
+            function removeNotification(notificationObj) {
+                if (notificationObj.removing) return;
+                notificationObj.removing = true;
+
+                const index = notifications.indexOf(notificationObj);
+                if (index === -1) return;
+
+                if (notificationObj.timeout) {
+                    clearTimeout(notificationObj.timeout);
+                    notificationObj.timeout = null;
+                }
+
+                notificationObj.element.style.opacity = '0';
+                notificationObj.element.style.transform = 'translateX(100%)';
+
+                setTimeout(() => {
+                    try {
+                        if (notificationObj.element && notificationObj.element.parentNode) {
+                            notificationObj.element.remove();
+                        }
+                    } catch (e) {
+                        console.error('Error removiendo notificación:', e);
+                    }
+                    
+                    const currentIndex = notifications.indexOf(notificationObj);
+                    if (currentIndex !== -1) {
+                        notifications.splice(currentIndex, 1);
+                    }
+                    
+                    updateNotificationPositions();
+                }, 300);
+            }
+
+            window.showNotification = function(message, type) {
+                if (notifications.length >= MAX_NOTIFICATIONS) {
+                    const oldest = notifications[0];
+                    removeNotification(oldest);
+                }
+
+                const waitTime = notifications.length >= MAX_NOTIFICATIONS ? 350 : 0;
+
+                setTimeout(() => {
+                    const notification = document.createElement('div');
+                    notification.className = `alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show`;
+                    notification.style.cssText = `
+                        position: absolute;
+                        right: 0;
+                        min-width: 300px;
+                        max-width: 400px;
+                        pointer-events: auto;
+                        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                        opacity: 0;
+                        transform: translateX(100%);
+                        transition: opacity 0.3s ease-in, transform 0.3s ease-in;
+                    `;
+                    notification.innerHTML = `
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    `;
+
+                    container.appendChild(notification);
+
+                    const notificationObj = {
+                        element: notification,
+                        timeout: null,
+                        removing: false
+                    };
+                    notifications.push(notificationObj);
+
+                    setTimeout(() => {
+                        notification.style.opacity = '1';
+                        notification.style.transform = 'translateX(0)';
+                        updateNotificationPositions();
+                    }, 10);
+
+                    const closeBtn = notification.querySelector('.btn-close');
+                    closeBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        removeNotification(notificationObj);
+                    });
+
+                    notificationObj.timeout = setTimeout(() => {
+                        if (!notificationObj.removing) {
+                            removeNotification(notificationObj);
+                        }
+                    }, 4000);
+                }, waitTime);
+            };
+        })();
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

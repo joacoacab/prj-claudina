@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Pedido Confirmado - Claudina{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm text-center">
+            <div class="card-body py-5">
+                <div class="mb-4">
+                    <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-success">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                </div>
+                
+                <h1 class="display-4 mb-3">¡Pedido Confirmado!</h1>
+                <p class="lead text-muted mb-4">
+                    Gracias por tu compra. Te hemos enviado un email de confirmación.
+                </p>
+                
+                {% if order %}
+                <div class="card bg-light mb-4">
+                    <div class="card-body text-start">
+                        <h5 class="card-title">Detalles del Pedido</h5>
+                        <hr>
+                        <p class="mb-2"><strong>Número de pedido:</strong> #{{ order.id }}</p>
+                        <p class="mb-2"><strong>Cliente:</strong> {{ order.customer_name }}</p>
+                        <p class="mb-2"><strong>Email:</strong> {{ order.customer_email }}</p>
+                        <p class="mb-2"><strong>Total:</strong> ${{ order.total_amount }}</p>
+                        <p class="mb-0"><strong>Fecha:</strong> {{ order.created_at|date:"d/m/Y H:i" }}</p>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <h5>Items del Pedido</h5>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Cantidad</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in order.orderitem_set.all %}
+                            <tr>
+                                <td>{{ item.product.name }}</td>
+                                <td>{{ item.quantity }}</td>
+                                <td>${{ item.line_total }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+                
+                <div class="mt-4 d-flex gap-2 justify-content-center flex-wrap">
+                    <a href="{% url 'shop:order_pdf' order.id %}" class="btn btn-outline-primary btn-lg">
+                        <i class="fas fa-file-pdf"></i> Descargar PDF
+                    </a>
+                    <a href="{% url 'shop:order_whatsapp' order.id %}" class="btn btn-outline-success btn-lg" target="_blank">
+                        <i class="fab fa-whatsapp"></i> Compartir por WhatsApp
+                    </a>
+                    <a href="{% url 'shop:product_list' %}" class="btn btn-primary btn-lg">
+                        Volver al Catálogo
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

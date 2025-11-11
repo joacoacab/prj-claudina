@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block title %}Productos - Claudina{% endblock %}
+
+{% block content %}
+<!-- Breadcrumbs -->
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'shop:product_list' %}">Inicio</a></li>
+        <li class="breadcrumb-item active">Productos</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <!-- Sidebar de Categorías -->
+    <div class="col-md-3">
+        <div class="categories-sidebar">
+            <h5>Categorías</h5>
+            <div class="list-group">
+                <a href="{% url 'shop:product_list' %}" 
+                   class="list-group-item {% if not selected_category %}fw-bold{% endif %}">
+                    Todas las categorías
+                </a>
+                {% for category in categories %}
+                <a href="{% url 'shop:product_list' %}?category={{ category.slug }}" 
+                   class="list-group-item {% if selected_category == category.slug %}fw-bold{% endif %}">
+                    {{ category.name }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Contenido Principal -->
+    <div class="col-md-9">
+        <!-- Filtros y Ordenamiento -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                {% if search_query %}
+                    <h4>Resultados para "{{ search_query }}"</h4>
+                {% elif selected_category %}
+                    <h4>{{ categories|first }}</h4>
+                {% else %}
+                    <h4>Todos los productos</h4>
+                {% endif %}
+            </div>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    Más viejo a más nuevo
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="#">Más viejo a más nuevo</a></li>
+                    <li><a class="dropdown-item" href="#">Más nuevo a más viejo</a></li>
+                    <li><a class="dropdown-item" href="#">Precio: menor a mayor</a></li>
+                    <li><a class="dropdown-item" href="#">Precio: mayor a menor</a></li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Lista de Productos -->
+        {% if products %}
+            <div class="row g-4">
+                {% for product in products %}
+                <div class="col-md-6 col-lg-4 col-xl-3">
+                    <div class="card product-card h-100">
+                        <div class="position-relative">
+                            {% if product.image %}
+                                <img src="{{ product.image.url }}" class="card-img-top product-image" alt="{{ product.name }}">
+                            {% else %}
+                                <div class="product-image bg-light d-flex align-items-center justify-content-center">
+                                    <span class="text-muted">Sin imagen</span>
+                                </div>
+                            {% endif %}
+                            <!-- Badge de descuento (ejemplo, puedes calcularlo si tienes precio original) -->
+                            {% if product.price > 0 %}
+                            <span class="discount-badge">10% OFF</span>
+                            {% endif %}
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">{{ product.name }}</h5>
+                            {% if product.description %}
+                                <p class="card-text text-muted small mb-2">{{ product.description|truncatewords:10 }}</p>
+                            {% endif %}
+                            
+                            <!-- Precios -->
+                            <div class="mb-2">
+                                {% if product.price > 0 %}
+                                <span class="price-old">${{ product.price|floatformat:2 }}</span>
+                                <span class="price-new ms-2">${{ product.price|floatformat:2 }}</span>
+                                {% else %}
+                                <span class="price-new">${{ product.price|floatformat:2 }}</span>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Envío gratis -->
+                            <p class="free-shipping mb-3">
+                                <i class="fas fa-truck"></i> Envío Gratis
+                            </p>
+                            
+                            <!-- Formulario para agregar al carrito -->
+                            <form 
+                                onsubmit="addToCart(event, {{ product.id }}, {{ product.stock }}); return false;"
+                                class="mt-auto"
+                            >
+                                {% csrf_token %}
+                                <input type="hidden" name="product_id" value="{{ product.id }}">
+                                <div class="input-group">
+                                    <input 
+                                        type="number" 
+                                        name="quantity" 
+                                        value="1" 
+                                        min="1" 
+                                        max="{{ product.stock }}"
+                                        class="form-control form-control-sm"
+                                        style="max-width: 70px;"
+                                        id="qty-input-{{ product.id }}"
+                                        {% if product.stock == 0 %}disabled{% endif %}
+                                    >
+                                    <button 
+                                        type="submit" 
+                                        class="btn btn-primary btn-sm flex-grow-1"
+                                        {% if product.stock == 0 %}disabled{% endif %}
+                                    >
+                                        {% if product.stock > 0 %}Agregar{% else %}Sin Stock{% endif %}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Paginación -->
+            {% if products.has_other_pages %}
+                <nav aria-label="Paginación de productos" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if products.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}">Primera</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}">Anterior</a>
+                            </li>
+                        {% endif %}
+                        
+                        <li class="page-item active">
+                            <span class="page-link">
+                                Página {{ products.number }} de {{ products.paginator.num_pages }}
+                            </span>
+                        </li>
+                        
+                        {% if products.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}">Siguiente</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ products.paginator.num_pages }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}">Última</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="alert alert-info">
+                <p class="mb-0">
+                    {% if search_query %}
+                        No se encontraron productos para "{{ search_query }}".
+                    {% else %}
+                        No hay productos disponibles en este momento.
+                    {% endif %}
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function addToCart(event, productId, maxStock) {
+    event.preventDefault();
+    const form = event.target;
+    const quantity = parseInt(form.querySelector('input[name="quantity"]').value) || 1;
+    
+    // Validar cantidad
+    if (quantity < 1 || quantity > maxStock) {
+        showNotification('Cantidad inválida. Stock disponible: ' + maxStock, 'error');
+        return;
+    }
+    
+    // Obtener CSRF token
+    const csrfToken = form.querySelector('[name=csrfmiddlewaretoken]').value;
+    
+    // Hacer petición AJAX
+    fetch('{% url "shop:cart_add" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfToken
+        },
+        body: `product_id=${productId}&quantity=${quantity}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification(data.message, 'success');
+            // Actualizar badge del carrito
+            updateCartBadge();
+        } else {
+            showNotification(data.error || 'Error al agregar al carrito', 'error');
+        }
+    })
+    .catch(error => {
+        showNotification('Error al agregar al carrito', 'error');
+        console.error('Error:', error);
+    });
+}
+
+function updateCartBadge() {
+    fetch('{% url "shop:cart_badge" %}')
+        .then(response => response.text())
+        .then(html => {
+            const badge = document.getElementById('cart-badge');
+            if (badge) {
+                badge.outerHTML = html;
+            }
+        });
+}
+
+// La función showNotification está definida globalmente en base.html
+</script>
+{% endblock %}

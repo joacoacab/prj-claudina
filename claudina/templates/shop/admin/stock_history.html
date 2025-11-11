@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Historial de Stock - Administración{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1 class="display-5">Historial de Movimientos de Stock</h1>
+        {% if product %}
+            <p class="text-muted">Producto: {{ product.name }}</p>
+        {% endif %}
+        <a href="{% url 'shop:admin_product_list' %}" class="btn btn-outline-secondary">← Volver a Productos</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if movements %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Producto</th>
+                            <th>Tipo</th>
+                            <th>Cantidad</th>
+                            <th>Stock Anterior</th>
+                            <th>Stock Nuevo</th>
+                            <th>Usuario</th>
+                            <th>Notas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for movement in movements %}
+                            <tr>
+                                <td>{{ movement.created_at|date:"d/m/Y H:i" }}</td>
+                                <td>{{ movement.product.name }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if movement.movement_type == 'entrada' %}bg-success
+                                        {% elif movement.movement_type == 'salida' %}bg-danger
+                                        {% elif movement.movement_type == 'ajuste' %}bg-warning
+                                        {% else %}bg-info{% endif %}">
+                                        {{ movement.get_movement_type_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if movement.quantity > 0 %}
+                                        <span class="text-success">+{{ movement.quantity }}</span>
+                                    {% else %}
+                                        <span class="text-danger">{{ movement.quantity }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ movement.previous_stock }}</td>
+                                <td><strong>{{ movement.new_stock }}</strong></td>
+                                <td>{{ movement.created_by.email|default:"-" }}</td>
+                                <td>{{ movement.notes|default:"-" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Paginación -->
+            {% if movements.has_other_pages %}
+                <nav aria-label="Paginación">
+                    <ul class="pagination justify-content-center mt-3">
+                        {% if movements.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1">Primera</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ movements.previous_page_number }}">Anterior</a>
+                            </li>
+                        {% endif %}
+                        <li class="page-item active">
+                            <span class="page-link">Página {{ movements.number }} de {{ movements.paginator.num_pages }}</span>
+                        </li>
+                        {% if movements.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ movements.next_page_number }}">Siguiente</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ movements.paginator.num_pages }}">Última</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="alert alert-info">
+                <p class="mb-0">No hay movimientos de stock registrados.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

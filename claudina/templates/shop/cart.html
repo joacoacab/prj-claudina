@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}Carrito - Claudina{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1 class="display-5">Tu Carrito</h1>
+    </div>
+</div>
+
+{% if cart_items %}
+    {% csrf_token %}
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Cantidad</th>
+                                <th>Precio unit.</th>
+                                <th>Total</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="cart-items">
+                            {% for item in cart_items %}
+                            <tr id="cart-item-{{ item.product.id }}">
+                                <td>{{ item.product.name }}</td>
+                                <td>
+                                    <div class="d-inline-flex align-items-center">
+                                        <button 
+                                            type="button" 
+                                            class="btn btn-sm btn-outline-secondary"
+                                            onclick="updateCartQuantity({{ item.product.id }}, -1, {{ item.product.stock }})"
+                                        >
+                                            −
+                                        </button>
+                                        <input 
+                                            type="number" 
+                                            value="{{ item.quantity }}" 
+                                            min="1" 
+                                            max="{{ item.product.stock }}"
+                                            class="form-control form-control-sm text-center mx-2"
+                                            style="width: 80px;"
+                                            id="qty-{{ item.product.id }}"
+                                            onchange="updateCartQuantity({{ item.product.id }}, 0, {{ item.product.stock }})"
+                                        >
+                                        <button 
+                                            type="button" 
+                                            class="btn btn-sm btn-outline-secondary"
+                                            onclick="updateCartQuantity({{ item.product.id }}, 1, {{ item.product.stock }})"
+                                        >
+                                            +
+                                        </button>
+                                    </div>
+                                </td>
+                                <td>${{ item.product.price }}</td>
+                                <td><strong id="line-total-{{ item.product.id }}">${{ item.line_total }}</strong></td>
+                                <td>
+                                    <button 
+                                        type="button" 
+                                        class="btn btn-sm btn-outline-danger"
+                                        onclick="removeFromCart({{ item.product.id }})"
+                                    >
+                                        ×
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Resumen</h5>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span>Total:</span>
+                        <strong class="fs-4">${{ cart_total }}</strong>
+                    </div>
+                    <a href="{% url 'shop:checkout' %}" class="btn btn-primary btn-lg w-100">
+                        Proceder al Checkout
+                    </a>
+                    <a href="{% url 'shop:product_list' %}" class="btn btn-outline-secondary w-100 mt-2">
+                        Seguir Comprando
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        <p class="mb-3">Tu carrito está vacío.</p>
+        <a href="{% url 'shop:product_list' %}" class="btn btn-primary">
+            Ver Catálogo
+        </a>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function getCSRFToken() {
+    const token = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+    if (token) return token;
+    
+    // Obtener de cookies
+    const cookies = document.cookie.split(';');
+    for (let cookie of cookies) {
+        const [name, value] = cookie.trim().split('=');
+        if (name === 'csrftoken') {
+            return decodeURIComponent(value);
+        }
+    }
+    return null;
+}
+
+function updateCartQuantity(productId, delta, maxStock) {
+    const input = document.getElementById('qty-' + productId);
+    let currentValue = parseInt(input.value) || 1;
+    let newValue = delta === 0 ? currentValue : currentValue + delta;
+    
+    if (newValue < 1) {
+        newValue = 1;
+    }
+    if (newValue > maxStock) {
+        newValue = maxStock;
+        showNotification('Stock insuficiente. Disponible: ' + maxStock + ' unidades', 'error');
+        return;
+    }
+    
+    input.value = newValue;
+    
+    // Obtener CSRF token
+    const csrfToken = getCSRFToken();
+    
+    // Hacer petición AJAX
+    fetch('{% url "shop:cart_update" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfToken
+        },
+        body: `product_id=${productId}&quantity=${newValue}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Actualizar el total de la línea
+            const lineTotalElement = document.getElementById('line-total-' + productId);
+            if (lineTotalElement && data.line_total) {
+                lineTotalElement.textContent = '$' + parseFloat(data.line_total).toLocaleString('es-AR', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+            // Recargar la página para actualizar el total general y el badge
+            setTimeout(() => {
+                location.reload();
+            }, 200);
+        } else {
+            showNotification(data.error || 'Error al actualizar la cantidad', 'error');
+            // Revertir el valor
+            input.value = currentValue;
+        }
+    })
+    .catch(error => {
+        showNotification('Error al actualizar la cantidad', 'error');
+        console.error('Error:', error);
+        // Revertir el valor
+        input.value = currentValue;
+    });
+}
+
+function removeFromCart(productId) {
+    if (!confirm('¿Eliminar este producto del carrito?')) {
+        return;
+    }
+    
+    // Obtener CSRF token
+    const csrfToken = getCSRFToken();
+    
+    // Hacer petición AJAX
+    fetch('{% url "shop:cart_remove" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfToken
+        },
+        body: `product_id=${productId}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Recargar la página
+            location.reload();
+        } else {
+            showNotification(data.error || 'Error al eliminar el producto', 'error');
+        }
+    })
+    .catch(error => {
+        showNotification('Error al eliminar el producto', 'error');
+        console.error('Error:', error);
+    });
+}
+
+// La función showNotification está definida globalmente en base.html
+</script>
+{% endblock %}
+
