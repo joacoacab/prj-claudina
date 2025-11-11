@@ -222,6 +222,7 @@ docker compose exec web python claudina/manage.py collectstatic --noinput
 
 ## ✨ Funcionalidades Implementadas
 
+### E-commerce Core
 - ✅ **Stock**: Validación de stock al agregar al carrito y en checkout
 - ✅ **Categorías**: Agrupación de productos por categorías
 - ✅ **Imágenes**: Subida y visualización de imágenes de productos
@@ -230,6 +231,24 @@ docker compose exec web python claudina/manage.py collectstatic --noinput
 - ✅ **Autenticación con Google**: Login usando OAuth2 de Google
 - ✅ **Historial de pedidos**: Vista de pedidos anteriores para usuarios autenticados
 - ✅ **Descuento automático de stock**: Al confirmar un pedido, se descuenta el stock
+
+### Frontend y Diseño
+- ✅ **Rediseño completo del navbar**: Logo centrado, menús organizados, diseño moderno
+- ✅ **Banner promocional**: Sistema configurable desde el admin con persistencia de sesión
+- ✅ **Sistema de tema personalizable**: Variables CSS centralizadas para fácil personalización
+- ✅ **Modo oscuro**: Toggle con persistencia de preferencia del usuario
+- ✅ **Sidebar de categorías**: Navegación mejorada en página de productos
+- ✅ **Mejoras visuales**: Tarjetas de productos, badges, mejor contraste en modo oscuro
+
+### Administración
+- ✅ **Dashboard de administración**: Métricas, accesos rápidos, productos más vendidos, pedidos recientes
+- ✅ **Sidebar de administración**: Menú hamburguesa para usuarios admin con navegación organizada
+- ✅ **Gestión de banners**: Crear, editar y activar banners promocionales desde el admin
+
+### Documentos y Notificaciones
+- ✅ **Generación de PDFs**: PDFs profesionales para pedidos con formato argentino
+- ✅ **Envío de PDFs por email**: Adjunto automático en confirmación de pedido
+- ✅ **Compartir por WhatsApp**: Enlaces pre-formateados con detalles del pedido
 
 ## 📝 Modelos
 

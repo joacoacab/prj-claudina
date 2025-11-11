@@ -17,10 +17,76 @@
     <!-- Tema personalizable de Claudina -->
     {% load static %}
     <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+    {% if user.is_staff or user.is_superuser %}
+    <link rel="stylesheet" href="{% static 'css/admin-sidebar.css' %}">
+    {% endif %}
     
     {% block extra_css %}{% endblock %}
 </head>
 <body>
+    {% if user.is_staff or user.is_superuser %}
+    <!-- Sidebar de Administración -->
+    <div class="admin-sidebar" id="adminSidebar">
+        <div class="admin-sidebar-header">
+            <h5 class="mb-0">Administración</h5>
+            <button class="btn-close-sidebar" id="closeSidebar" aria-label="Cerrar menú">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <nav class="admin-sidebar-nav">
+            <a href="{% url 'shop:admin_dashboard' %}" class="admin-nav-item">
+                <i class="fas fa-chart-line"></i>
+                <span>Dashboard</span>
+            </a>
+            <div class="admin-nav-section">
+                <div class="admin-nav-section-title">
+                    <i class="fas fa-box"></i>
+                    <span>Productos</span>
+                </div>
+                <a href="{% url 'shop:admin_product_list' %}" class="admin-nav-item admin-nav-subitem">
+                    <i class="fas fa-list"></i>
+                    <span>Gestionar Productos</span>
+                </a>
+                <a href="{% url 'shop:admin_product_create' %}" class="admin-nav-item admin-nav-subitem">
+                    <i class="fas fa-plus"></i>
+                    <span>Crear Producto</span>
+                </a>
+            </div>
+            <div class="admin-nav-section">
+                <div class="admin-nav-section-title">
+                    <i class="fas fa-warehouse"></i>
+                    <span>Stock</span>
+                </div>
+                <a href="{% url 'shop:admin_stock_history' %}" class="admin-nav-item admin-nav-subitem">
+                    <i class="fas fa-history"></i>
+                    <span>Historial de Stock</span>
+                </a>
+            </div>
+            <div class="admin-nav-section">
+                <div class="admin-nav-section-title">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span>Pedidos</span>
+                </div>
+                <a href="{% url 'shop:admin_order_list' %}" class="admin-nav-item admin-nav-subitem">
+                    <i class="fas fa-list"></i>
+                    <span>Ver Pedidos</span>
+                </a>
+            </div>
+            <a href="/admin/" class="admin-nav-item" target="_blank">
+                <i class="fas fa-cog"></i>
+                <span>Admin Django</span>
+            </a>
+        </nav>
+    </div>
+    
+    <!-- Overlay para cerrar sidebar en móvil -->
+    <div class="admin-sidebar-overlay" id="adminSidebarOverlay"></div>
+    
+    <!-- Botón hamburguesa para abrir sidebar -->
+    <button class="admin-sidebar-toggle" id="adminSidebarToggle" aria-label="Abrir menú de administración">
+        <i class="fas fa-bars"></i>
+    </button>
+    {% endif %}
     <!-- Banner Promocional Amarillo -->
     {% if promo_banner %}
     <div class="promo-banner" id="promo-banner">
@@ -216,6 +282,11 @@
     
     <!-- Sistema de tema (modo claro/oscuro) -->
     <script src="{% static 'js/theme.js' %}"></script>
+    
+    <!-- Sidebar de administración -->
+    {% if user.is_staff or user.is_superuser %}
+    <script src="{% static 'js/admin-sidebar.js' %}"></script>
+    {% endif %}
     
     <!-- Cerrar banner promocional -->
     <script>

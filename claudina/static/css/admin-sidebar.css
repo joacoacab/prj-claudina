@@ -1,0 +1,265 @@
+/**
+ * Estilos para el Sidebar de Administración
+ */
+
+/* Sidebar de administración */
+.admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: -300px;
+    width: 300px;
+    height: 100vh;
+    background-color: var(--card-bg);
+    border-right: 1px solid var(--border-color);
+    z-index: 1050;
+    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-shadow: 2px 0 12px rgba(0, 0, 0, 0.15);
+}
+
+.admin-sidebar.open {
+    left: 0;
+}
+
+/* Ajustar si hay banner promocional */
+body:has(.promo-banner:not(.hidden)) .admin-sidebar {
+    top: 40px;
+    height: calc(100vh - 40px);
+}
+
+/* Header del sidebar */
+.admin-sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid var(--border-color);
+    background-color: var(--bg-secondary);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.admin-sidebar-header h5 {
+    color: var(--text-primary);
+    font-weight: 600;
+    margin: 0;
+    font-size: 18px;
+}
+
+.btn-close-sidebar {
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 5px 10px;
+    transition: all 0.2s ease;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+}
+
+.btn-close-sidebar:hover {
+    background-color: var(--bg-primary);
+    color: var(--primary-color);
+}
+
+/* Navegación del sidebar */
+.admin-sidebar-nav {
+    padding: 15px 0;
+}
+
+.admin-nav-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 20px;
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: all 0.2s ease;
+    border-left: 3px solid transparent;
+    font-size: 14px;
+    margin: 2px 0;
+}
+
+.admin-nav-item:hover {
+    background-color: var(--bg-secondary);
+    color: var(--primary-color);
+    border-left-color: var(--primary-color);
+    text-decoration: none;
+}
+
+.admin-nav-item.active {
+    background-color: var(--bg-secondary);
+    color: var(--primary-color);
+    border-left-color: var(--primary-color);
+    font-weight: 500;
+}
+
+.admin-nav-item i {
+    width: 24px;
+    margin-right: 12px;
+    font-size: 16px;
+    text-align: center;
+}
+
+/* Secciones del menú */
+.admin-nav-section {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid var(--border-color);
+}
+
+.admin-nav-section:first-of-type {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+}
+
+.admin-nav-section-title {
+    display: flex;
+    align-items: center;
+    padding: 10px 20px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+}
+
+.admin-nav-section-title i {
+    width: 24px;
+    margin-right: 12px;
+    font-size: 14px;
+    text-align: center;
+}
+
+.admin-nav-subitem {
+    padding-left: 56px;
+    font-size: 13px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+
+/* Botón toggle del sidebar */
+.admin-sidebar-toggle {
+    position: fixed;
+    top: 100px;
+    left: 20px;
+    width: 50px;
+    height: 50px;
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    z-index: 1040;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+    transition: all 0.2s ease;
+}
+
+.admin-sidebar-toggle:hover {
+    background-color: var(--primary-hover);
+    transform: scale(1.05);
+    box-shadow: 0 6px 16px rgba(0, 123, 255, 0.4);
+}
+
+.admin-sidebar-toggle:active {
+    transform: scale(0.95);
+}
+
+.admin-sidebar-toggle i {
+    font-size: 20px;
+}
+
+/* Ajustar posición del botón si hay banner */
+body:has(.promo-banner:not(.hidden)) .admin-sidebar-toggle {
+    top: 140px;
+}
+
+/* Overlay para móvil */
+.admin-sidebar-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1045;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.admin-sidebar-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* Ajustar contenido cuando el sidebar está abierto */
+body.sidebar-open {
+    overflow: hidden;
+}
+
+/* Scrollbar personalizado para el sidebar */
+.admin-sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.admin-sidebar::-webkit-scrollbar-track {
+    background: var(--bg-secondary);
+}
+
+.admin-sidebar::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 3px;
+}
+
+.admin-sidebar::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}
+
+/* En móvil */
+@media (max-width: 768px) {
+    .admin-sidebar {
+        width: 280px;
+        left: -280px;
+    }
+    
+    .admin-sidebar-toggle {
+        top: 90px;
+        left: 15px;
+        width: 45px;
+        height: 45px;
+    }
+    
+    body:has(.promo-banner:not(.hidden)) .admin-sidebar-toggle {
+        top: 130px;
+    }
+}
+
+/* Ajustes para modo oscuro */
+[data-theme="dark"] .admin-sidebar {
+    box-shadow: 2px 0 12px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="dark"] .admin-sidebar-overlay {
+    background-color: rgba(0, 0, 0, 0.7);
+}
+
+[data-theme="dark"] .admin-sidebar-toggle {
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.4);
+}
+
+[data-theme="dark"] .admin-sidebar-toggle:hover {
+    box-shadow: 0 6px 16px rgba(13, 110, 253, 0.5);
+}
+
